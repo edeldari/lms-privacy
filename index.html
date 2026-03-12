@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LMS Privacy Impact Assessment</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f2444 100%);
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #e2e8f0;
+  }
+  .header {
+    background: linear-gradient(90deg, #1e3a5f 0%, #1a3252 100%);
+    border-bottom: 2px solid #3b82f6;
+    padding: 18px 20px 14px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  .header p { font-size: 11px; color: #60a5fa; letter-spacing: 3px; text-transform: uppercase; font-family: monospace; }
+  .header h1 { font-size: 20px; font-weight: bold; color: #f1f5f9; margin-top: 4px; }
+  .progress-bar-wrap { background: #1e293b; padding: 12px 20px; border-bottom: 1px solid #334155; }
+  .steps { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .step-dot { display: flex; flex-direction: column; align-items: center; flex: 1; }
+  .dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: bold; font-family: monospace;
+    transition: all 0.3s; border: 2px solid transparent;
+  }
+  .dot.done { background: #3b82f6; color: #fff; }
+  .dot.active { background: #60a5fa; color: #fff; border-color: #93c5fd; }
+  .dot.todo { background: #334155; color: #64748b; }
+  .step-label { font-size: 9px; margin-top: 4px; color: #475569; text-align: center; letter-spacing: 0.5px; }
+  .step-label.active { color: #93c5fd; }
+  .progress-track { height: 3px; background: #334155; border-radius: 2px; }
+  .progress-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #3b82f6, #60a5fa); transition: width 0.4s ease; }
+  .content { max-width: 600px; margin: 0 auto; padding: 24px 16px 100px; }
+  .section-title { font-size: 20px; font-weight: bold; color: #f1f5f9; margin-bottom: 6px; }
+  .section-sub { color: #94a3b8; font-size: 13px; margin-bottom: 20px; line-height: 1.6; }
+  .platform-btn {
+    width: 100%; padding: 16px 20px; border-radius: 12px; text-align: left;
+    border: 2px solid #334155; background: rgba(30,41,59,0.8);
+    color: #cbd5e1; font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 10px; transition: all 0.2s; font-family: Georgia, serif;
+  }
+  .platform-btn.selected { border-color: #3b82f6; background: rgba(59,130,246,0.15); color: #60a5fa; }
+  #custom-input {
+    width: 100%; padding: 14px 16px; border-radius: 10px;
+    border: 2px solid #3b82f6; background: rgba(30,41,59,0.9);
+    color: #f1f5f9; font-size: 15px; outline: none; margin-top: 6px;
+    font-family: Georgia, serif;
+  }
+  .sub-section-header {
+    background: linear-gradient(90deg, #1e3a5f, #1e293b);
+    border-left: 4px solid #3b82f6; border-radius: 0 8px 8px 0;
+    padding: 10px 14px; margin-bottom: 12px; margin-top: 20px;
+    font-size: 13px; font-weight: bold; color: #93c5fd;
+  }
+  .item-card {
+    background: rgba(30,41,59,0.6); border-radius: 10px; padding: 12px 14px;
+    margin-bottom: 8px; border: 1px solid #334155;
+  }
+  .item-label { margin-bottom: 10px; font-size: 14px; color: #cbd5e1; line-height: 1.4; }
+  .item-detail { font-size: 11px; color: #64748b; margin-top: 2px; display: block; }
+  .ans-btns { display: flex; gap: 8px; }
+  .ans-btn {
+    flex: 1; padding: 8px 4px; border-radius: 8px; font-size: 12px; font-weight: bold;
+    border: 2px solid #334155; background: rgba(15,23,42,0.5);
+    color: #64748b; cursor: pointer; transition: all 0.15s; font-family: monospace;
+  }
+  .ans-btn.yes { border-color: #22c55e; background: rgba(34,197,94,0.2); color: #4ade80; }
+  .ans-btn.no  { border-color: #ef4444; background: rgba(239,68,68,0.2); color: #f87171; }
+  .ans-btn.unk { border-color: #eab308; background: rgba(234,179,8,0.2); color: #fbbf24; }
+  .transp-box {
+    background: linear-gradient(135deg, rgba(30,58,95,0.8), rgba(15,23,42,0.9));
+    border: 1px solid #3b82f6; border-radius: 12px; padding: 16px; margin-top: 16px;
+  }
+  .transp-label { font-size: 12px; color: #60a5fa; font-weight: bold; letter-spacing: 1px; font-family: monospace; margin-bottom: 6px; }
+  .transp-score { font-size: 36px; font-weight: bold; }
+  .scale-box {
+    background: rgba(30,41,59,0.6); border-radius: 10px; padding: 14px; margin-bottom: 20px;
+    border: 1px solid #334155; display: flex; gap: 16;
+  }
+  .scale-col { flex: 1; }
+  .scale-col p { margin: 0 0 4px; font-size: 11px; color: #60a5fa; font-family: monospace; letter-spacing: 1px; }
+  .scale-col span { display: block; font-size: 11px; color: #64748b; margin: 2px 0; }
+  .impact-card {
+    background: rgba(30,41,59,0.6); border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    border: 1px solid #334155;
+  }
+  .impact-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .risk-tag {
+    background: #1e3a5f; color: #60a5fa; font-size: 11px; font-weight: bold;
+    padding: 2px 8px; border-radius: 6px; font-family: monospace;
+  }
+  .impact-label { font-size: 14px; color: #cbd5e1; }
+  .rating-row { display: flex; gap: 12px; }
+  .rating-col { flex: 1; }
+  .rating-col label { font-size: 11px; color: #64748b; font-family: monospace; display: block; margin-bottom: 6px; }
+  .num-btns { display: flex; gap: 4px; }
+  .num-btn {
+    flex: 1; height: 32px; border-radius: 6px; font-size: 12px; font-weight: bold;
+    border: 2px solid #334155; background: rgba(15,23,42,0.5);
+    color: #475569; cursor: pointer; transition: all 0.15s; font-family: monospace;
+  }
+  .num-btn.active { border-color: #60a5fa; background: rgba(59,130,246,0.3); color: #93c5fd; }
+  .score-line { margin-top: 10px; font-size: 13px; color: #64748b; }
+  .score-val { font-size: 14px; font-weight: bold; font-family: monospace; margin-left: 6px; }
+  .summary-row {
+    display: flex; align-items: center; gap: 10; padding: 10px 14px;
+    border-radius: 10px; margin-bottom: 6px; border: 1px solid;
+  }
+  .summary-id { min-width: 32px; font-size: 11px; font-weight: bold; color: #60a5fa; font-family: monospace; }
+  .summary-lbl { flex: 1; font-size: 13px; }
+  .summary-score { text-align: right; font-size: 16px; font-weight: bold; font-family: monospace; }
+  .summary-level { display: block; font-size: 10px; font-weight: bold; letter-spacing: 0.5px; }
+  .totals-box {
+    background: rgba(30,41,59,0.8); border: 1px solid #334155; border-radius: 12px; padding: 16px;
+  }
+  .totals-row { display: flex; justify-content: space-between; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #334155; }
+  .totals-row span:first-child { font-size: 13px; color: #94a3b8; }
+  .totals-row span:last-child { font-size: 14px; font-family: monospace; color: #cbd5e1; }
+  .total-final { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+  .total-final-label { font-size: 15px; font-weight: bold; color: #f1f5f9; }
+  .total-final-val { font-size: 28px; font-weight: bold; font-family: monospace; text-align: right; }
+  .total-final-lvl { display: block; font-size: 12px; font-weight: bold; letter-spacing: 1px; font-family: monospace; }
+  .result-hero { border-radius: 16px; padding: 20px; margin-bottom: 24px; text-align: center; border: 2px solid; }
+  .result-hero-label { font-size: 12px; color: #64748b; font-family: monospace; letter-spacing: 2px; margin-bottom: 4px; }
+  .result-hero-score { font-size: 48px; font-weight: bold; font-family: monospace; }
+  .result-hero-badge {
+    display: inline-block; padding: 6px 20px; border-radius: 20px;
+    color: #fff; font-size: 14px; font-weight: bold; letter-spacing: 2px; margin-top: 4px; font-family: monospace;
+  }
+  .result-hero-transp { margin-top: 12px; font-size: 12px; color: #64748b; }
+  .guidance-card { border-radius: 12px; padding: 16px; margin-bottom: 12px; border: 2px solid; }
+  .guidance-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .guidance-level { font-size: 12px; font-weight: bold; font-family: monospace; }
+  .guidance-title { font-size: 14px; font-weight: bold; }
+  .guidance-body { font-size: 13px; line-height: 1.6; margin-bottom: 12px; color: #334155; }
+  .action-item {
+    background: rgba(255,255,255,0.6); border-radius: 8px; padding: 8px 12px;
+    font-size: 13px; color: #1e293b; margin-bottom: 6px;
+  }
+  .ferpa-box {
+    background: rgba(30,41,59,0.8); border-radius: 12px; padding: 16px; margin-top: 16px; border: 1px solid #334155;
+  }
+  .ferpa-title { font-size: 12px; color: #60a5fa; font-weight: bold; font-family: monospace; letter-spacing: 1px; margin-bottom: 8px; }
+  .ferpa-intro { font-size: 13px; color: #94a3b8; line-height: 1.6; margin-bottom: 6px; }
+  .ferpa-item { font-size: 13px; color: #64748b; margin: 4px 0; }
+  .restart-btn {
+    width: 100%; margin-top: 20px; padding: 14px; border-radius: 12px;
+    background: transparent; border: 2px solid #334155;
+    color: #64748b; font-size: 14px; cursor: pointer; font-family: Georgia, serif;
+  }
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(15,23,42,0.97); border-top: 1px solid #334155;
+    padding: 12px 16px;
+  }
+  .nav-inner { max-width: 600px; margin: 0 auto; display: flex; gap: 10px; }
+  .back-btn {
+    flex: 0 0 80px; padding: 14px; border-radius: 12px;
+    background: rgba(30,41,59,0.8); border: 2px solid #334155;
+    color: #64748b; font-size: 14px; cursor: pointer; font-family: Georgia, serif;
+  }
+  .next-btn {
+    flex: 1; padding: 14px; border-radius: 12px;
+    border: none; font-size: 15px; font-weight: bold; cursor: pointer;
+    font-family: Georgia, serif; transition: all 0.2s;
+  }
+  .next-btn.ready { background: linear-gradient(90deg, #2563eb, #3b82f6); color: #fff; }
+  .next-btn.disabled { background: rgba(30,41,59,0.5); color: #475569; cursor: not-allowed; }
+  @media (prefers-color-scheme: dark) { body { color: #e2e8f0; } }
+  .qr-fab {
+    position: fixed; bottom: 80px; right: 16px; z-index: 200;
+    width: 52px; height: 52px; border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    border: none; color: #fff; font-size: 22px; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(59,130,246,0.5);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s;
+  }
+  .qr-fab:hover { transform: scale(1.1); }
+  .qr-overlay {
+    display: none; position: fixed; inset: 0; z-index: 300;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center;
+  }
+  .qr-overlay.open { display: flex; }
+  .qr-modal {
+    background: #1e293b; border: 2px solid #3b82f6; border-radius: 20px;
+    padding: 28px 24px; max-width: 340px; width: 90%; text-align: center;
+  }
+  .qr-modal h3 { font-size: 18px; color: #f1f5f9; margin-bottom: 6px; }
+  .qr-modal p { font-size: 13px; color: #94a3b8; margin-bottom: 16px; line-height: 1.5; }
+  .qr-input {
+    width: 100%; padding: 12px 14px; border-radius: 10px;
+    border: 2px solid #334155; background: rgba(15,23,42,0.8);
+    color: #f1f5f9; font-size: 13px; outline: none; margin-bottom: 12px;
+    font-family: monospace;
+  }
+  .qr-input:focus { border-color: #3b82f6; }
+  .qr-gen-btn {
+    width: 100%; padding: 12px; border-radius: 10px;
+    background: linear-gradient(90deg, #2563eb, #3b82f6);
+    border: none; color: #fff; font-size: 14px; font-weight: bold;
+    cursor: pointer; margin-bottom: 12px; font-family: Georgia, serif;
+  }
+  #qr-canvas-wrap { margin: 8px auto 12px; }
+  .qr-close-btn {
+    background: transparent; border: 2px solid #334155;
+    color: #64748b; font-size: 13px; padding: 10px; border-radius: 10px;
+    width: 100%; cursor: pointer; font-family: Georgia, serif;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <p>Student Privacy Tool</p>
+  <h1>LMS Privacy Impact Assessment</h1>
+</div>
+
+<div class="progress-bar-wrap">
+  <div class="steps" id="steps-row"></div>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+</div>
+
+<div class="content" id="content"></div>
+
+<div class="bottom-nav" id="bottom-nav"></div>
+
+<!-- QR FAB button -->
+<button class="qr-fab" onclick="document.getElementById('qr-overlay').classList.add('open')" title="Generate QR Code">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="white">
+    <path d="M3 3h7v7H3V3zm1 1v5h5V4H4zm1 1h3v3H5V5zM14 3h7v7h-7V3zm1 1v5h5V4h-5zm1 1h3v3h-3V5zM3 14h7v7H3v-7zm1 1v5h5v-5H4zm1 1h3v3H5v-3zm9-1h2v2h-2v-2zm2 2h2v2h-2v-2zm-2 2h2v2h-2v-2zm2 2h2v2h-2v-2zm2-4h2v2h-2v-2zm0 4h2v2h-2v-2z"/>
+  </svg>
+</button>
+
+<!-- QR Modal -->
+<div class="qr-overlay" id="qr-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="qr-modal">
+    <h3>📱 Generate QR Code</h3>
+    <p>Host your HTML file first (e.g. drag it to <strong style="color:#60a5fa">netlify.com/drop</strong>), then paste the link below to make a QR code students can scan in class.</p>
+    <input class="qr-input" id="qr-url-input" placeholder="https://your-app.netlify.app" />
+    <button class="qr-gen-btn" onclick="generateQR()">⚡ Generate QR Code</button>
+    <div id="qr-output"></div>
+    <button class="qr-close-btn" onclick="document.getElementById('qr-overlay').classList.remove('open')">Close</button>
+  </div>
+</div>
+
+<script>
+const STEPS = ["Platform","Data Flow","Impact","Risk Score","Results"];
+
+const DATA_ITEMS = [
+  {id:"d1",label:"Login & authentication data",risk:"R1"},
+  {id:"d2",label:"Grades & academic performance",risk:"R2"},
+  {id:"d3",label:"Discussion posts & messages",risk:"R3"},
+  {id:"d4",label:"Video/audio recordings (lectures)",risk:"R3"},
+  {id:"d5",label:"Assignment & submission content",risk:"R6"},
+  {id:"d6",label:"Browsing & activity logs",risk:"R5"},
+  {id:"d7",label:"Student identification data",risk:"R5"},
+];
+const STORAGE_ITEMS = [
+  {id:"s1",label:"Institution servers only",detail:"Data stays on campus, controlled by university IT"},
+  {id:"s2",label:"LMS vendor cloud (e.g. Instructure/Anthology)",detail:"Uploaded to vendor's servers; vendor has full access"},
+  {id:"s3",label:"Third-party cloud (AWS / Azure / GCP)",detail:"Multiple parties may access data across jurisdictions"},
+  {id:"s4",label:"Student devices (local browser cache)",detail:"Temporary; cleared when browser cache is deleted"},
+];
+const ACCESS_ITEMS = [
+  {id:"a1",label:"LMS vendor (Blackboard/Canvas)",risk:"R6"},
+  {id:"a2",label:"Third-party app developers",risk:"R6"},
+  {id:"a3",label:"Other institutions / consortia",risk:"R7"},
+  {id:"a4",label:"Advertisers or data brokers",risk:"R2"},
+  {id:"a5",label:"Analytics & EdTech companies",risk:"R7"},
+];
+const RETENTION_ITEMS = [
+  {id:"r1",label:"During course/semester only"},
+  {id:"r2",label:"1–30 days after course ends"},
+  {id:"r3",label:"1–6 months after course ends"},
+  {id:"r4",label:"More than 6 months / indefinitely"},
+];
+const IMPACTS = [
+  {id:"R1",label:"Student identity / account exposure"},
+  {id:"R2",label:"Academic discrimination / grading bias"},
+  {id:"R3",label:"Unauthorized viewing of private posts or messages"},
+  {id:"R4",label:"Identity theft or credential misuse"},
+  {id:"R5",label:"Tracking & surveillance without consent"},
+  {id:"R6",label:"Secondary use of student data without consent"},
+  {id:"R7",label:"Data aggregation across platforms"},
+  {id:"R8",label:"Exposure of data to unauthorized parties"},
+];
+const PLATFORMS = ["Blackboard","Canvas","Moodle","Google Classroom","Other"];
+const PLATFORM_ICONS = {Blackboard:"⬛",Canvas:"🎨",Moodle:"🟤","Google Classroom":"🟦",Other:"🔲"};
+
+let state = {
+  step: 0,
+  platform: "",
+  customPlatform: "",
+  answers: {},
+  impactScores: {},
+  likelihoodScores: {},
+};
+
+function riskColor(l){
+  if(!l) return "#94a3b8";
+  l = l.toUpperCase();
+  if(l==="CRITICAL") return "#ef4444";
+  if(l==="HIGH") return "#f97316";
+  if(l==="MEDIUM"||l==="MODERATE") return "#eab308";
+  return "#22c55e";
+}
+function riskBg(l){
+  if(!l) return "rgba(30,41,59,0.4)";
+  l = l.toUpperCase();
+  if(l==="CRITICAL") return "#fef2f2";
+  if(l==="HIGH") return "#fff7ed";
+  if(l==="MEDIUM"||l==="MODERATE") return "#fefce8";
+  return "#f0fdf4";
+}
+function scoreLevel(s){
+  if(s>=50) return "CRITICAL";
+  if(s>=30) return "HIGH";
+  if(s>=15) return "MEDIUM";
+  return "LOW";
+}
+function calcStats(){
+  const totalQ = DATA_ITEMS.length + STORAGE_ITEMS.length + ACCESS_ITEMS.length + RETENTION_ITEMS.length;
+  const unknown = Object.values(state.answers).filter(v=>v==="UNKNOWN").length;
+  const answered = Object.values(state.answers).filter(v=>v!=="").length;
+  const transparency = Math.round(((totalQ - unknown) / totalQ) * 100);
+  const riskScores = IMPACTS.map(imp=>{
+    const impact = state.impactScores[imp.id]||0;
+    const likelihood = state.likelihoodScores[imp.id]||0;
+    const score = impact * likelihood;
+    return {...imp, impact, likelihood, score, level: score>0 ? scoreLevel(score) : ""};
+  });
+  const subtotal = riskScores.reduce((s,r)=>s+r.score,0);
+  const penalty = unknown * 0.5;
+  const total = subtotal + penalty;
+  const totalLevel = total > 0 ? scoreLevel(total) : "LOW";
+  return {totalQ, unknown, answered, transparency, riskScores, subtotal, penalty, total, totalLevel};
+}
+function canProceed(){
+  const s = state.step;
+  if(s===0) return state.platform !== "";
+  if(s===1){ const {answered, totalQ} = calcStats(); return answered >= Math.floor(totalQ*0.5); }
+  if(s===2) return Object.keys(state.impactScores).length > 0;
+  return true;
+}
+function platformName(){
+  return state.platform==="Other" ? (state.customPlatform||"Your Platform") : state.platform;
+}
+
+function renderProgress(){
+  const row = document.getElementById("steps-row");
+  row.innerHTML = STEPS.map((s,i)=>{
+    const cls = i < state.step ? "done" : i===state.step ? "active" : "todo";
+    const lbl = i <= state.step ? "active" : "";
+    return `<div class="step-dot">
+      <div class="dot ${cls}">${i < state.step ? "✓" : i+1}</div>
+      <span class="step-label ${lbl}">${s}</span>
+    </div>`;
+  }).join("");
+  const pct = (state.step / (STEPS.length-1)) * 100;
+  document.getElementById("progress-fill").style.width = pct + "%";
+}
+
+function renderNav(){
+  const nav = document.getElementById("bottom-nav");
+  if(state.step >= 4){ nav.innerHTML=""; return; }
+  const ready = canProceed();
+  const btnLabel = state.step===3 ? "See Results →" : "Continue →";
+  nav.innerHTML = `<div class="nav-inner">
+    ${state.step > 0 ? `<button class="back-btn" onclick="goBack()">← Back</button>` : ""}
+    <button class="next-btn ${ready?'ready':'disabled'}" onclick="goNext()">${btnLabel}</button>
+  </div>`;
+}
+
+function answerBtnClass(id, val){
+  if(state.answers[id] !== val) return "ans-btn";
+  if(val==="YES") return "ans-btn yes";
+  if(val==="NO") return "ans-btn no";
+  return "ans-btn unk";
+}
+
+function renderStep0(){
+  return `<h2 class="section-title">Which platform are you evaluating?</h2>
+  <p class="section-sub">Select the Learning Management System you want to assess for data privacy.</p>
+  ${PLATFORMS.map(p=>`
+    <button class="platform-btn ${state.platform===p?'selected':''}" onclick="selectPlatform('${p}')">
+      <span style="font-size:20px">${PLATFORM_ICONS[p]}</span> ${p}
+    </button>`).join("")}
+  ${state.platform==="Other" ? `<input id="custom-input" placeholder="Enter platform name..." value="${state.customPlatform}" oninput="state.customPlatform=this.value; renderNav();" />` : ""}`;
+}
+
+function renderSection(title, items, prefix){
+  return `<div class="sub-section-header">${title}</div>
+  ${items.map(item=>`
+    <div class="item-card">
+      <div class="item-label">${item.label}${item.detail?`<span class="item-detail">${item.detail}</span>`:""}
+      ${item.risk ? `<span class="item-detail">→ triggers ${item.risk}</span>` : ""}
+      </div>
+      <div class="ans-btns">
+        <button class="${answerBtnClass(item.id,'YES')}" onclick="setAnswer('${item.id}','YES')">YES</button>
+        <button class="${answerBtnClass(item.id,'NO')}" onclick="setAnswer('${item.id}','NO')">NO</button>
+        <button class="${answerBtnClass(item.id,'UNKNOWN')}" onclick="setAnswer('${item.id}','UNKNOWN')">UNKNOWN</button>
+      </div>
+    </div>`).join("")}`;
+}
+
+function renderStep1(){
+  const {unknown, transparency} = calcStats();
+  const scoreColor = transparency>=90?"#4ade80":transparency>=75?"#fbbf24":"#f87171";
+  return `<h2 class="section-title">Data Flow Mapping</h2>
+  <p class="section-sub">Answer YES, NO, or UNKNOWN for each item about <strong style="color:#60a5fa">${platformName()}</strong>.</p>
+  ${renderSection("📊 2.1 What Data Does the Platform Collect?", DATA_ITEMS, "d")}
+  ${renderSection("🗄️ 2.2 Where Is Data Stored?", STORAGE_ITEMS, "s")}
+  ${renderSection("👥 2.3 Who Has Access to the Data?", ACCESS_ITEMS, "a")}
+  ${renderSection("⏱️ 2.4 Data Retention Period", RETENTION_ITEMS, "r")}
+  <div class="transp-box">
+    <div class="transp-label">TRANSPARENCY SCORE</div>
+    <div style="display:flex;align-items:center;gap:16px">
+      <div class="transp-score" style="color:${scoreColor}">${transparency}%</div>
+      <div>
+        <p style="font-size:13px;color:#94a3b8">${unknown} unknown answer${unknown!==1?"s":""} of ${DATA_ITEMS.length+STORAGE_ITEMS.length+ACCESS_ITEMS.length+RETENTION_ITEMS.length} questions</p>
+        ${unknown>=5?`<p style="font-size:12px;color:#fbbf24;margin-top:4px">⚠️ Too many unknowns — check the platform's privacy policy</p>`:""}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderStep2(){
+  return `<h2 class="section-title">Rate Privacy Impacts</h2>
+  <p class="section-sub">For each risk, rate <strong style="color:#f1f5f9">severity</strong> (how bad) and <strong style="color:#f1f5f9">likelihood</strong> (how probable) from 1–5.</p>
+  <div class="scale-box" style="display:flex;gap:16px">
+    <div class="scale-col">
+      <p>SEVERITY</p>
+      <span>1 = Minimal</span><span>2 = Low</span><span>3 = Medium</span><span>4 = High</span><span>5 = Severe</span>
+    </div>
+    <div class="scale-col">
+      <p>LIKELIHOOD</p>
+      <span>1 = Rare</span><span>2 = Unlikely</span><span>3 = Possible</span><span>4 = Likely</span><span>5 = Almost Certain</span>
+    </div>
+  </div>
+  ${IMPACTS.map(imp=>{
+    const impVal = state.impactScores[imp.id]||0;
+    const lklVal = state.likelihoodScores[imp.id]||0;
+    const score = impVal * lklVal;
+    const lvl = score > 0 ? scoreLevel(score) : "";
+    return `<div class="impact-card">
+      <div class="impact-header">
+        <span class="risk-tag">${imp.id}</span>
+        <span class="impact-label">${imp.label}</span>
+      </div>
+      <div class="rating-row">
+        <div class="rating-col">
+          <label>SEVERITY</label>
+          <div class="num-btns">
+            ${[1,2,3,4,5].map(n=>`<button class="num-btn ${impVal===n?'active':''}" onclick="setImpact('${imp.id}',${n})">${n}</button>`).join("")}
+          </div>
+        </div>
+        <div class="rating-col">
+          <label>LIKELIHOOD</label>
+          <div class="num-btns">
+            ${[1,2,3,4,5].map(n=>`<button class="num-btn ${lklVal===n?'active':''}" onclick="setLikelihood('${imp.id}',${n})">${n}</button>`).join("")}
+          </div>
+        </div>
+      </div>
+      ${score>0?`<div class="score-line">Risk Score: <span class="score-val" style="color:${riskColor(lvl)}">${score} — ${lvl}</span></div>`:""}
+    </div>`;
+  }).join("")}`;
+}
+
+function renderStep3(){
+  const {riskScores, subtotal, penalty, total, totalLevel} = calcStats();
+  return `<h2 class="section-title">Risk Score Summary</h2>
+  <p class="section-sub">Breakdown of all privacy risks for <strong style="color:#60a5fa">${platformName()}</strong>.</p>
+  ${riskScores.map(r=>`
+    <div class="summary-row" style="background:${r.score>0?riskBg(r.level):'rgba(30,41,59,0.4)'};border-color:${r.score>0?riskColor(r.level)+'44':'#334155'}">
+      <span class="summary-id">${r.id}</span>
+      <span class="summary-lbl" style="color:${r.score>0?'#334155':'#64748b'}">${r.label}</span>
+      ${r.score>0
+        ?`<div class="summary-score" style="color:${riskColor(r.level)}">${r.score}<span class="summary-level" style="color:${riskColor(r.level)}">${r.level}</span></div>`
+        :`<span style="font-size:12px;color:#94a3b8;font-family:monospace">—</span>`}
+    </div>`).join("")}
+  <div class="totals-box" style="margin-top:8px">
+    <div class="totals-row"><span>Subtotal Risk Score</span><span>+${subtotal}</span></div>
+    <div class="totals-row"><span>Transparency Penalty (×0.5 per unknown)</span><span>+${penalty}</span></div>
+    <div class="total-final">
+      <span class="total-final-label">TOTAL RISK SCORE</span>
+      <div class="total-final-val" style="color:${riskColor(totalLevel)}">${total.toFixed(1)}<span class="total-final-lvl" style="color:${riskColor(totalLevel)}">${totalLevel}</span></div>
+    </div>
+  </div>`;
+}
+
+const GUIDANCE = [
+  {level:"CRITICAL",emoji:"🔴",range:"≥ 50",title:"DO NOT USE without major changes",
+   body:"This platform poses SEVERE privacy risks to students. Identity theft, unauthorized surveillance, and discriminatory use of academic data are highly likely. Do not proceed without major contractual changes and consulting your institution's privacy officer.",
+   actions:["❌ Do not use in current state","📋 File a formal concern with your institution","🔍 Request a full privacy audit from the vendor","⚖️ Consult FERPA / institutional privacy officer"]},
+  {level:"HIGH",emoji:"🟠",range:"30–49",title:"Significant risks — negotiate before use",
+   body:"This platform has SIGNIFICANT privacy risks that could harm your academic records and personal information. You MUST push for stronger data protection commitments before adopting it.",
+   actions:["⚠️ Stop — do not proceed without conditions","✅ Request a FERPA-compliant data agreement","✅ Review HIGH and CRITICAL risks with your instructor","✅ Ask vendor how long your data is retained"]},
+  {level:"MEDIUM",emoji:"🟡",range:"15–29",title:"Manageable risks with safeguards",
+   body:"This platform presents MANAGEABLE risks if proper safeguards are in place. Use it ONLY IF the institution documents data protections and students are fully informed of their rights.",
+   actions:["⚠️ Proceed with conditions","✅ Review platform privacy settings","✅ Opt out of unnecessary data sharing","✅ Ask how data is used after the class ends"]},
+  {level:"LOW",emoji:"🟢",range:"< 15",title:"Acceptable risk with standard safeguards",
+   body:"This platform has MINIMAL privacy risks acceptable for educational use with standard institutional privacy policies. Still review what data is collected and how it's used.",
+   actions:["✅ Proceed with normal use","✅ Review your privacy settings","✅ Know your rights under FERPA","✅ Check the platform's privacy policy annually"]},
+];
+
+function renderStep4(){
+  const {total, totalLevel, transparency, unknown} = calcStats();
+  const c = riskColor(totalLevel);
+  const bg = riskBg(totalLevel);
+  return `<div class="result-hero" style="background:linear-gradient(135deg,${bg},rgba(15,23,42,0.95));border-color:${c}">
+    <div class="result-hero-label">${platformName().toUpperCase()} — PRIVACY RISK</div>
+    <div class="result-hero-score" style="color:${c}">${total.toFixed(1)}</div>
+    <div class="result-hero-badge" style="background:${c}">${totalLevel} RISK</div>
+    <div class="result-hero-transp">Transparency Score: ${transparency}% · ${unknown} unknown answers</div>
+  </div>
+  ${GUIDANCE.map(card=>{
+    const active = totalLevel===card.level;
+    return `<div class="guidance-card" style="background:${active?card.bg:'rgba(30,41,59,0.4)'};border-color:${active?riskColor(card.level):'#334155'};opacity:${active?1:0.5}">
+      <div class="guidance-head">
+        <span style="font-size:20px">${card.emoji}</span>
+        <div>
+          <div class="guidance-level" style="color:${riskColor(card.level)}">${card.level} (${card.range})</div>
+          <div class="guidance-title" style="color:${active?'#1e293b':'#64748b'}">${card.title}</div>
+        </div>
+      </div>
+      ${active?`<p class="guidance-body">${card.body}</p>${card.actions.map(a=>`<div class="action-item">${a}</div>`).join("")}`:""}
+    </div>`;
+  }).join("")}
+  <div class="ferpa-box">
+    <div class="ferpa-title">📚 YOUR RIGHTS AS A STUDENT (FERPA)</div>
+    <p class="ferpa-intro">Under FERPA, you have the right to:</p>
+    <p class="ferpa-item">• Access your own education records</p>
+    <p class="ferpa-item">• Request corrections to inaccurate records</p>
+    <p class="ferpa-item">• Control disclosure of your personal information</p>
+    <p class="ferpa-item">• File complaints about privacy violations</p>
+  </div>
+  <button class="restart-btn" onclick="restart()">🔄 Start New Assessment</button>`;
+}
+
+function render(preserveScroll){
+  const scrollY = preserveScroll ? window.scrollY : 0;
+  renderProgress();
+  const c = document.getElementById("content");
+  if(state.step===0) c.innerHTML = renderStep0();
+  else if(state.step===1) c.innerHTML = renderStep1();
+  else if(state.step===2) c.innerHTML = renderStep2();
+  else if(state.step===3) c.innerHTML = renderStep3();
+  else c.innerHTML = renderStep4();
+  renderNav();
+  if(preserveScroll){
+    requestAnimationFrame(()=>window.scrollTo({top:scrollY}));
+  } else {
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+}
+
+function selectPlatform(p){
+  state.platform = p;
+  render(true);
+}
+function setAnswer(id, val){
+  state.answers[id] = val;
+  render(true);
+}
+function setImpact(id, val){
+  state.impactScores[id] = val;
+  render(true);
+}
+function setLikelihood(id, val){
+  state.likelihoodScores[id] = val;
+  render(true);
+}
+function goNext(){
+  if(!canProceed()) return;
+  state.step++;
+  render(false);
+}
+function goBack(){
+  if(state.step>0) state.step--;
+  render(false);
+}
+function restart(){
+  state = {step:0,platform:"",customPlatform:"",answers:{},impactScores:{},likelihoodScores:{}};
+  render(false);
+}
+
+function generateQR(){
+  const url = document.getElementById('qr-url-input').value.trim();
+  const out = document.getElementById('qr-output');
+  if(!url){ out.innerHTML='<p style="color:#f87171;font-size:13px;margin-bottom:10px">Please enter a URL first.</p>'; return; }
+  const encoded = encodeURIComponent(url);
+  out.innerHTML = `
+    <p style="font-size:12px;color:#4ade80;margin:0 0 10px">✅ QR Code ready — students scan this!</p>
+    <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encoded}&bgcolor=ffffff&color=0f172a&margin=10"
+         style="border-radius:12px;width:200px;height:200px;display:block;margin:0 auto 12px" alt="QR Code" />
+    <a href="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encoded}&bgcolor=ffffff&color=0f172a&margin=10"
+       download="LMS_Privacy_QR.png" target="_blank"
+       style="display:block;padding:10px;background:rgba(30,41,59,0.8);border:1px solid #334155;
+              border-radius:8px;color:#60a5fa;font-size:13px;text-decoration:none;margin-bottom:10px">
+      ⬇️ Download QR Code (high-res for projector)
+    </a>`;
+}
+
+render(false);
+</script>
+</body>
+</html>
